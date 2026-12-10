@@ -1484,7 +1484,7 @@ button:focus-visible, input:focus-visible, summary:focus-visible { outline: 1px 
     ['slow', /slow down|go slow|go gently|be patient|\bpatience|\bwait\b|\bpause|hold off|take your time|do not rush|dial it back|hold steady|take it in small|think before|get up slowly/],
     ['release', /let go|let it end|let the ending|close the door|set it down|set down|\bdrop|walk away|cut the load|cut loose|loosen|let it be finished|accept that this chapter|stop carrying/],
     ['start', /\bstart\b|first step|take the leap|\btry\b|\bbegin|\bsketch|go after|\bchase|move quickly|take the offer|say yes|take the hopeful|brave step|small brave/],
-    ['decide', /\bdecide|\bchoose|\bcommit|\bpick\b|face the choice|answer the call|two real options|your two options/],
+    ['decide', /\bdecide|\bchoose|\bcommit|\bpick\b|face the choice|answer the call|two real options|your two options|two options at your crossroads/],
     ['check', /\bcheck\b|\bfacts\b|\bdetails\b|\bverify|\bquestion|look closely|\bname what|\bname the|\bnotice|find the one missing|look before|look for actions|find what is|look at what is being|one fact|look up/],
     ['focus', /\bnarrow|one aim|\bfocus|one thing|one task|do less|choose your battles|keep it simple/],
     ['celebrate', /celebrate|\benjoy|applause|share the good news|\bsavor|cherish|throw the party|gather your people|already went right/],
@@ -1599,7 +1599,7 @@ button:focus-visible, input:focus-visible, summary:focus-visible { outline: 1px 
   }
   function relSentence(R) {
     var a = R.a, b = R.b, A = a.card.name, B = b.card.name, da = DOMSHORT[a.dom], db = DOMSHORT[b.dom];
-    if (R.type === 'same') return A + ' and ' + B + ' are both about ' + da + '.';
+    if (R.type === 'same') return A + ' and ' + B + ' both point to ' + da + ', so they back each other up.';
     if (R.type === 'split') return A + ' and ' + B + ' are both about ' + da + ', but one leans toward going ahead and the other toward holding off.';
     if (R.type === 'oppose') return A + ' is about ' + da + ' and ' + B + ' is about ' + db + ', so they pull against each other.';
     return A + ' and ' + B + ' feed each other, since ' + da + ' and ' + db + ' tend to go together.';
@@ -1654,7 +1654,7 @@ button:focus-visible, input:focus-visible, summary:focus-visible { outline: 1px 
     }
     var step = null;
     if (rec) {
-      var own = !vetted(rec), body = own ? rec.adv.replace(/[.!]+$/, '') : STEP[rec.idea](rec.card), pre = rec === O ? '' : 'Since ' + O.name + ' gives a direction but no step of its own, ';
+      var own = !vetted(rec), body = own ? rec.adv.replace(/[.!]+$/, '') : (rec.idea === 'decide' ? 'Pick one of the two options at your crossroads and write down what it would cost you and what it would give you' : STEP[rec.idea](rec.card)), pre = rec === O ? '' : 'Since ' + O.name + ' gives a direction but no step of its own, ';
       var lead = !own ? (pre ? pre + rec.name : rec.name) + ' points toward ' + IDEAPH[rec.idea] + ', so the next step is this: ' : (pre ? pre + rec.name : rec.name) + (/^(do not|dont|never|stop|avoid|beware)\b/i.test(rec.adv.trim()) ? ' gives one clear caution: ' : ' offers one clear next step: ');
       step = { text: lead + body + '.', body: body, src: rec.i, idea: rec.idea, own: own };
     } else if (conflict) {
