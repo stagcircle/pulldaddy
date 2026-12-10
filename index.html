@@ -1500,23 +1500,23 @@ button:focus-visible, input:focus-visible, summary:focus-visible { outline: 1px 
   // how a second card sharpens the next step, by the advice idea that card carries
   // the next step, written once from the Outcome card's advice idea (a few use the Outcome card's own words as the object)
   var STEP = {
-    boundary: function () { return 'Tell the person involved in this the one limit you need'; },
+    boundary: function () { return 'Pick one limit you need and say it clearly to whoever it concerns'; },
     rest: function () { return 'Take one evening fully off'; },
     reach: function () { return 'Ask one person you trust for a ten-minute read'; },
     honest: function () { return 'Write what you want to say in three plain sentences'; },
-    slow: function () { return 'Hold off for a full day before you decide or reply'; },
+    slow: function () { return 'Hold off for a full day before you commit to anything new'; },
     release: function () { return 'Name one thing you are ready to stop carrying'; },
     start: function (c) { return 'Spend ten minutes writing down the first thing you would do'; },
     decide: function () { return 'List your two real options'; },
-    check: function () { return 'Look up one fact you have been guessing at'; },
-    focus: function () { return 'Narrow this to the one piece that matters most this week'; },
+    check: function () { return 'Pick one thing you are unsure about and verify it'; },
+    focus: function () { return 'Pick the one piece that matters most this week and set the rest aside'; },
     celebrate: function () { return 'Mark one thing that already went right'; },
     plan: function () { return 'Write down the first three steps of what you want to do next'; },
-    learn: function () { return 'Find one person who has done it and ask how it went'; },
-    listen: function () { return 'Ask the person involved what they actually want'; },
-    persist: function () { return 'Pick the part you keep putting off and give it one focused hour this week'; },
-    repair: function () { return 'Pick the shakiest part of this and fix it first'; },
-    build: function () { return 'Set up one routine that keeps this going'; },
+    learn: function () { return 'Find one person who has done something like it and ask how it went'; },
+    listen: function () { return 'Ask one person what they actually want, then just listen'; },
+    persist: function () { return 'Give the next small piece of what you are working on one focused hour this week'; },
+    repair: function () { return 'Pick the shakiest spot and fix it first'; },
+    build: function () { return 'Set up one routine you can keep up for a month'; },
     open: function () { return 'Take up one offer you would normally pass on'; },
     balance: function () { return 'Cut back on one thing that has grown out of proportion'; }
   };
@@ -1551,7 +1551,7 @@ button:focus-visible, input:focus-visible, summary:focus-visible { outline: 1px 
   }
   var CAUTION = ['slow', 'rest', 'check', 'reach', 'plan', 'balance', 'repair'], FORWARD = ['start', 'decide', 'celebrate', 'learn', 'focus', 'honest', 'boundary', 'persist', 'open', 'build'];
   function nsent(t) { return t.replace(/<[^>]*>/g, ' ').toLowerCase().replace(/[^a-z0-9 ]+/g, ' ').replace(/\s+/g, ' ').trim(); }
-  function sentsOf(t) { return t.replace(/<[^>]*>/g, '. ').split(/(?<=[.!?:])\s+/).map(nsent).filter(function (x) { return x.length >= 12; }); }
+  function sentsOf(t) { return t.replace(/<[^>]*>/g, '. ').split(/(?<=[.!?:])\s+/).map(nsent).filter(function (x) { return x.length >= 12 && x.split(' ').length >= 4; }); }
   function hasPhrase(hay, needle) { return (' ' + hay + ' ').indexOf(' ' + needle + ' ') >= 0; }
   function dupSent(t, lines, minLen) {
     var n = nsent(t); if (n.length < (minLen || 18)) return false;
@@ -1579,145 +1579,158 @@ button:focus-visible, input:focus-visible, summary:focus-visible { outline: 1px 
     });
     return out;
   }
-  function overall(g, pulls) {
-    var good = 0;
-    pulls.forEach(function (p) { if (leans(p)) good++; });
-    var posGood = good >= 3;
-    function ref(i) {
-      var m = i === 5 ? 'your ' + g.bonusName + ' card ' + nameR(pulls[i]) : nameR(pulls[i]);
-      return { m: m, s: CAP(m), i: i };
-    }
-    function fresh(i, which, avoid) {
-      var c = pulls[i].card, r = pulls[i].rev, shown = LASTLINE[c.n + (r ? 'r' : 'u')] || '';
-      var all = plainSents(c, r); if (!all.length) all = (r ? c.fullRev : c.fullUp).map(function (t) { return splitReading(t)[which]; }).filter(Boolean);
-      var ok = all.filter(function (t) { return shown.indexOf(t) < 0 && !dupSent(t, CUR, 10) && (!avoid || ideaOf(t) !== avoid); });
-      return bagPick('fs' + c.n + (r ? 'r' : 'u') + which, ok.length ? ok : all);
-    }
-    function msgOf(i) { var c = pulls[i].card, r = pulls[i].rev; return bagPick('msg' + c.n + (r ? 'r' : 'u'), r ? c.revM : c.upM); }
-    function advOf(i) { var c = pulls[i].card; return pulls[i].rev ? c.revA : c.upA; }
-
-    // 1. What is happening: Foundation and Momentum together
-    var F = ref(0), M = ref(1), wF = fresh(0, 0), wM = fresh(1, 0);
-    var p1 = bagPick('rd-1', [
-      function () { return F.s + ' sets the ground. ' + wF + ' ' + M.s + ' is what is driving it. ' + wM; },
-      function () { return 'The base of this is ' + F.m + '. ' + wF + ' What keeps it moving is ' + M.m + '. ' + wM; },
-      function () { return 'Start with ' + F.m + ', the ground under all of it. ' + wF + ' Pushing it along is ' + M.m + '. ' + wM; },
-      function () { return 'Here is the situation. ' + F.s + ' sits underneath it. ' + wF + ' ' + M.s + ' is the force behind it. ' + wM; },
-      function () { return F.s + ' is where this starts. ' + wF + ' From there, ' + M.m + ' keeps it going. ' + wM; },
-      function () { return 'Underneath it all is ' + F.m + '. ' + wF + ' ' + M.s + ' gives it its direction. ' + wM; }
-    ])();
-    var lF = leans(pulls[0]), lM = leans(pulls[1]);
-    if (lF && lM) p1 += ' ' + bagPick('rd-1a', ['These two support each other, so you are building on something steady.', 'They back each other up, which makes this a steady place to start from.']);
-    else if (!lF && !lM) p1 += ' ' + bagPick('rd-1b', ['These two feed each other, so notice how one keeps the other going.', 'Together they keep each other going, so easing one will help with the other.']);
-    else p1 += ' ' + (lF ? F.s + ' works in your favor, while ' + M.m : M.s + ' works in your favor, while ' + F.m) + ' pulls the other way. ' + bagPick('rd-1c', ['Notice which one you are listening to.', 'Expect some push and pull between them.']);
-
-    // 2. What needs attention: the most meaningful tension from Crossroads or Hidden Hand
-    var odd = [2, 3].filter(function (i) { return leans(pulls[i]) !== posGood; });
-    var ti = odd.length ? odd[randInt(odd.length)] : (randInt(2) ? 2 : 3);
-    var T = ref(ti), wT = fresh(ti, 0), ch = CHOICE[pulls[ti].card.n], fav = leans(pulls[ti]);
-    var first = fav ? ch[0] : ch[1], second = fav ? ch[1] : ch[0];
-    var others = good - (fav ? 1 : 0), agree = fav ? others >= 3 : others <= 2;
-    var why = ' ' + T.s + ' favors the first, ' + (agree ? 'and the cards around it agree.' : 'though the cards around it pull the other way.');
-    var p2 = ti === 2 ? bagPick('rd-2c', [
-      function () { return 'The choice in front of you: ' + first + ', or ' + second + '.' + why + ' ' + wT; },
-      function () { return 'You can ' + first + ', or you can ' + second + '.' + why + ' ' + wT; },
-      function () { return 'It comes down to two moves: ' + first + ', or ' + second + '.' + why + ' ' + wT; },
-      function () { return 'At the crossroads you can ' + first + ', or ' + second + '.' + why + ' ' + wT; }
-    ])() : bagPick('rd-2h', [
-      function () { return 'What you may be overlooking is ' + T.m + '. ' + wT; },
-      function () { return 'Out of sight, ' + T.m + ' is shaping this more than it seems. ' + wT; },
-      function () { return T.s + ' is working behind the scenes. ' + wT; },
-      function () { return 'Something you are not looking at: ' + T.m + '. ' + wT; },
-      function () { return 'Check what is hiding in the background. That is ' + T.m + '. ' + wT; }
-    ])();
-
-    // 3. What might help: Outcome as a possible direction, one next step, and the bonus card qualifying that step
-    var O = ref(4), wO = '', B = ref(5), bGood = leans(pulls[5]);
-    var cands = [];
-    [4, 2, 3, 1, 0].forEach(function (i) {
-      var c = pulls[i].card, key = 'a' + c.n + (pulls[i].rev ? 'r' : 'u'), list = [advOf(i)];
-      if (i === 4) (pulls[i].rev ? c.fullRev : c.fullUp).forEach(function (t) { var d = splitReading(t)[1]; if (d && (d.match(/[.!?]/g) || []).length === 1 && !/\b(it|them|this|that|these|those|they)\b/i.test(d)) list.push(d); });
-      list.forEach(function (t, k) { if (t && IMPER.test(nsent(t)) && !(ideaOf(t).indexOf('x:') === 0 && t.trim().split(/\s+/).length < 6)) cands.push({ id: key + (k ? 'd' + k : ''), t: t, idea: ideaOf(t), src: i }); });
+  /* ---------- Structured interpretation ----------
+     One object describes the draw: what each card is about, how the cards relate (only when their themes support it),
+     the choice, the Outcome's direction and one takeaway. The summary and all six details are written from it. */
+  var DOM = {"1":["DRIVE","STALL"],"2":["TRUTH","TRUTH"],"3":["JOY","STALL"],"4":["ORDER","STRAIN"],"5":["ORDER","ORDER"],"6":["BOND","STRAIN"],"7":["DRIVE","STALL"],"8":["DRIVE","STRAIN"],"9":["REST","STALL"],"10":["ENDING","STALL"],"11":["TRUTH","TRUTH"],"12":["REST","STALL"],"13":["ENDING","STALL"],"14":["REST","STRAIN"],"15":["STRAIN","ENDING"],"16":["ENDING","STALL"],"17":["JOY","STALL"],"18":["TRUTH","TRUTH"],"19":["JOY","JOY"],"20":["CHOICE","STALL"],"21":["JOY","STALL"],"22":["DRIVE","STALL"],"23":["DRIVE","STALL"],"24":["CHOICE","STALL"],"25":["DRIVE","STALL"],"26":["JOY","STRAIN"],"27":["STRAIN","STRAIN"],"28":["JOY","STRAIN"],"29":["STRAIN","STRAIN"],"30":["DRIVE","STALL"],"31":["STRAIN","STRAIN"],"32":["STRAIN","ENDING"],"33":["DRIVE","STALL"],"34":["DRIVE","STRAIN"],"35":["DRIVE","STRAIN"],"36":["DRIVE","STRAIN"],"37":["EMOTION","STALL"],"38":["BOND","STRAIN"],"39":["JOY","STRAIN"],"40":["STALL","DRIVE"],"41":["EMOTION","ENDING"],"42":["BOND","STALL"],"43":["CHOICE","CHOICE"],"44":["ENDING","STALL"],"45":["JOY","EMOTION"],"46":["BOND","STRAIN"],"47":["EMOTION","STALL"],"48":["BOND","EMOTION"],"49":["EMOTION","EMOTION"],"50":["EMOTION","EMOTION"],"51":["TRUTH","TRUTH"],"52":["CHOICE","CHOICE"],"53":["EMOTION","EMOTION"],"54":["REST","STRAIN"],"55":["STRAIN","BOND"],"56":["ENDING","STALL"],"57":["TRUTH","TRUTH"],"58":["STALL","ENDING"],"59":["STRAIN","REST"],"60":["ENDING","REST"],"61":["TRUTH","TRUTH"],"62":["DRIVE","STRAIN"],"63":["TRUTH","STRAIN"],"64":["CHOICE","STRAIN"],"65":["WORK","STALL"],"66":["WORK","STRAIN"],"67":["WORK","STRAIN"],"68":["WORK","ENDING"],"69":["STRAIN","REST"],"70":["BOND","STRAIN"],"71":["WORK","STALL"],"72":["WORK","STALL"],"73":["JOY","STRAIN"],"74":["BOND","STRAIN"],"75":["WORK","STALL"],"76":["WORK","STALL"],"77":["BOND","STRAIN"],"78":["WORK","STRAIN"]};
+  var DOMNAME = { DRIVE: 'getting moving', STALL: 'being held back', REST: 'rest and recovery', BOND: 'closeness with other people', STRAIN: 'pressure and strain', TRUTH: 'what is true and what gets said', CHOICE: 'a decision', WORK: 'work and resources', ENDING: 'endings and change', JOY: 'things going well', EMOTION: 'feelings', ORDER: 'structure and rules' };
+  var DOMSHORT = { DRIVE: 'momentum', STALL: 'being stuck', REST: 'rest', BOND: 'closeness', STRAIN: 'strain', TRUTH: 'honesty', CHOICE: 'decisions', WORK: 'work', ENDING: 'change', JOY: 'good fortune', EMOTION: 'feeling', ORDER: 'structure' };
+  var OPPOSE = { 'DRIVE|STALL': 1, 'DRIVE|REST': 1, 'JOY|STRAIN': 1, 'ENDING|STALL': 1 };
+  var FEED = { 'STALL|STRAIN': 1, 'EMOTION|STRAIN': 1, 'BOND|EMOTION': 1, 'BOND|JOY': 1, 'EMOTION|REST': 1, 'EMOTION|ENDING': 1, 'ENDING|REST': 1, 'ORDER|WORK': 1, 'DRIVE|WORK': 1, 'CHOICE|TRUTH': 1, 'JOY|WORK': 1 };
+  var VET = {'1u':1,'1r':1,'2u':1,'3r':1,'4u':1,'5u':1,'6u':1,'6r':1,'7r':1,'8u':1,'9r':1,'11u':1,'11r':1,'12u':1,'13u':1,'13r':1,'14u':1,'14r':1,'16r':1,'17u':1,'18u':1,'19u':1,'20r':1,'21u':1,'22u':1,'22r':1,'23u':1,'24u':1,'24r':1,'25u':1,'26r':1,'29u':1,'30r':1,'31u':1,'31r':1,'32u':1,'32r':1,'33u':1,'33r':1,'34r':1,'36r':1,'37u':1,'37r':1,'40r':1,'41r':1,'43u':1,'44r':1,'45u':1,'46r':1,'49r':1,'51u':1,'52u':1,'52r':1,'53r':1,'54u':1,'54r':1,'56u':1,'57r':1,'58u':1,'59r':1,'60u':1,'60r':1,'61r':1,'62u':1,'62r':1,'63u':1,'64u':1,'65r':1,'66r':1,'67u':1,'68r':1,'69u':1,'70u':1,'71u':1,'72r':1,'73u':1,'74u':1,'75u':1,'75r':1,'77u':1,'77r':1,'78u':1};   // advice lines whose time-boxed step says what the card says; every other card's step is its own advice sentence
+  var POLE = { start: 'go', persist: 'go', build: 'go', open: 'go', celebrate: 'go', decide: 'go', focus: 'go', plan: 'go', slow: 'hold', rest: 'hold', check: 'hold', release: 'hold', balance: 'hold' };
+  var IDEAPH = { boundary: 'holding a clear limit', rest: 'rest', reach: 'asking for support', honest: 'saying what is true', slow: 'slowing down', release: 'letting something go', start: 'getting started', decide: 'making a decision', check: 'checking before you act', focus: 'narrowing your focus', celebrate: 'enjoying what is going right', plan: 'planning it out', learn: 'learning from someone who knows', listen: 'listening', persist: 'staying with it', repair: 'repairing what is strained', build: 'building something that lasts', open: 'opening up', balance: 'keeping things in proportion' };
+  function relOf(a, b) {
+    if (a.dom === b.dom) return { type: a.lean === b.lean ? 'same' : 'split', d: a.dom };
+    var k = [a.dom, b.dom].sort().join('|');
+    if (OPPOSE[k]) return { type: 'oppose' };
+    if (FEED[k]) return { type: 'feed' };
+    return null;
+  }
+  function relSentence(R) {
+    var a = R.a, b = R.b, A = a.card.name, B = b.card.name, da = DOMSHORT[a.dom], db = DOMSHORT[b.dom];
+    if (R.type === 'same') return A + ' and ' + B + ' are both about ' + da + '.';
+    if (R.type === 'split') return A + ' and ' + B + ' are both about ' + da + ', but one leans toward going ahead and the other toward holding off.';
+    if (R.type === 'oppose') return A + ' is about ' + da + ' and ' + B + ' is about ' + db + ', so they pull against each other.';
+    return A + ' and ' + B + ' feed each other, since ' + da + ' and ' + db + ' tend to go together.';
+  }
+  function relBack(R, me) {   // what the later card says about the link, in its own detail
+    var other = me === R.b ? R.a : R.b, n = me.card.name;
+    if (R.type === 'same') return n + ' connects to ' + other.card.name + ' through ' + DOMSHORT[R.a.dom] + '.';
+    if (R.type === 'split') return n + ' is about the same thing as ' + other.card.name + ', but leans the other way.';
+    if (R.type === 'oppose') return n + ' pulls against ' + other.card.name + '.';
+    return n + ' goes hand in hand with ' + other.card.name + '.';
+  }
+  function msgPool(c, r) { var P = plainSents(c, r).filter(function (t) { return !isImper(t) && t.indexOf(', or ') < 0; }); return P.length ? P : plainSents(c, r); }
+  function stemSet(x) { var o = {}; (String(x).toLowerCase().match(/[a-z]{5,}/g) || []).forEach(function (w) { o[w.slice(0, 5)] = 1; }); return o; }
+  function similarText(a, b) { var A = stemSet(a), B = stemSet(b), n = 0; Object.keys(A).forEach(function (k) { if (B[k]) n++; }); return n >= 2; }
+  function interpret(g, pulls) {
+    var cs = pulls.map(function (p, i) {
+      var c = p.card, r = p.rev, adv = r ? c.revA : c.upA, idea = ideaOf(adv);
+      return { i: i, p: p, card: c, rev: r, lean: leans(p), dom: DOM[c.n][r ? 1 : 0], adv: adv, idea: idea, pole: POLE[idea] || 'n', name: nameR(p) };
     });
-    // ideas already used in this summary (crossroads options, descriptions) or recently as a takeaway
-    var inSummary = {}; sentencesOf(p1 + ' ' + p2).forEach(function (x) { var id = ideaOf(x); if (id.indexOf('x:') !== 0 && (isImper(x) || /\b(will help|is the move|is the answer|is what|needs? to|time to|try)\b/.test(nsent(x)))) inSummary[id] = 1; });
-    if (ti === 2) { inSummary[ideaOf(ch[0])] = 1; inSummary[ideaOf(ch[1])] = 1; }
-    var detailIdeas = {}; CUR.forEach(function (l) { sentencesOf(l).forEach(function (x) { if (isImper(x)) detailIdeas[ideaOf(x)] = 1; }); });
-    var usedActs = todays(HIST.acts).concat(HIST.acts.slice(-5));
-    var recentIdeas = [], recentT = usedActs.map(function (a) { return a.t; }), sharpUsed = {};
-    usedActs.forEach(function (a) { recentIdeas.push(a.idea); if (a.sharp) { recentIdeas.push(a.sharp); sharpUsed[a.sharp] = 1; } });
-    var prefSet = bGood ? FORWARD : CAUTION;
-    function score(c) { return (c.src === 4 ? 0 : 4) + (detailIdeas[c.idea] ? 2 : 0) + (prefSet.indexOf(c.idea) < 0 ? 1 : 0); }
-    var fits = cands.filter(function (c) { return !inSummary[c.idea] && recentIdeas.indexOf(c.idea) < 0 && recentT.indexOf(nsent(c.t)) < 0; });
-    if (!fits.length) {   // the cards' own advice is used up for today: draw a concrete step from the full list, matched to the spread's direction
-      var ex = Object.keys(STEP).filter(function (id) { return !inSummary[id] && recentIdeas.indexOf(id) < 0; });
-      if (!ex.length) ex = Object.keys(STEP).filter(function (id) { return !inSummary[id]; }).sort(function (a, b) { return (ACTLAST[a] || 0) - (ACTLAST[b] || 0); }).slice(0, 6);
-      ex = shuffle(ex.slice()); ex.sort(function (a, b) { return (prefSet.indexOf(a) < 0 ? 1 : 0) - (prefSet.indexOf(b) < 0 ? 1 : 0); });
-      fits = ex.slice(0, 3).map(function (id) { return { id: 's:' + id, t: STEP[id](pulls[4].card), idea: id, src: 4 }; });
+    // relations that the card themes support
+    var all = [];
+    for (var i = 0; i < 6; i++) for (var j = i + 1; j < 6; j++) {
+      if (cs[i].card.n === cs[j].card.n) continue;   // a repeated card is handled as a repeat, not as a link
+      if (j === 5 && cs.slice(0, 5).some(function (m) { return m.card.n === cs[5].card.n; })) continue;
+      var r = relOf(cs[i], cs[j]); if (!r) continue;
+      var w = (i === 0 && j === 1 ? 10 : (j === 4 ? 8 : (i === 4 || j === 3 || j === 2 ? 6 : 3))) + (r.type === 'same' ? 3 : r.type === 'oppose' ? 2 : r.type === 'split' ? 2 : 1);
+      all.push({ a: cs[i], b: cs[j], type: r.type, w: w, ai: i, bi: j });
     }
-    var pickC = null, reflect = null;
-    if (fits.length) pickC = fits.map(function (c, k) { return { c: c, k: k }; }).sort(function (x, y) { return score(x.c) - score(y.c) || x.k - y.k; })[0].c;
-    else {
-      // every fitting idea was already shown: give a reflection tied to one of these cards and leave the action out
-      [0, 1, 2, 3].some(function (k) {
-        return [4, 2, 3, 1, 0, 5].some(function (i) {
-          var c = pulls[i].card, rid = 'r:' + c.n + (pulls[i].rev ? 'r' : 'u') + k, opts = reflectionsFor(c, pulls[i].rev);
-          if (k >= opts.length || recentIdeas.indexOf(rid) >= 0) return false;
-          reflect = { id: rid, t: opts[k] }; return true;
-        });
-      });
-      if (!reflect) {   // reflections used up too: reuse the least recently shown action that still fits
-        var pool = cands.filter(function (c) { return !inSummary[c.idea]; }); if (!pool.length) pool = cands;
-        pickC = pool.slice().sort(function (x, y) { return (ACTLAST[x.idea] || 0) - (ACTLAST[y.idea] || 0) || score(x) - score(y); })[0];
+    function lkey(R) { return R.type + '|' + [R.a.dom, R.b.dom].sort().join('|'); }
+    function best(test, taken) { var keys = taken.map(lkey); var c = all.filter(function (R) { return test(R) && taken.indexOf(R) < 0 && keys.indexOf(lkey(R)) < 0; }).sort(function (x, y) { return y.w - x.w; }); return c[0] || null; }
+    var links = [], rF = best(function (R) { return R.ai === 0 && R.bi === 1; }, links); if (rF) links.push(rF);
+    var rC = best(function (R) { return R.bi <= 3 && !(R.ai === 0 && R.bi === 1) && (R.ai >= 2 || R.bi >= 2); }, links); if (rC) links.push(rC);
+    var rO = best(function (R) { return R.bi === 4; }, links); if (rO) links.push(rO);
+    var rB = best(function (R) { return R.bi === 5; }, links); if (rB) links.push(rB);
+    // the choice at the Crossroads, from the card's own two options
+    var X = cs[2], ch = CHOICE[X.card.n], first = X.lean ? ch[0] : ch[1], second = X.lean ? ch[1] : ch[0];
+    var good = cs.filter(function (c) { return c.lean; }).length, others = good - (X.lean ? 1 : 0), agree = X.lean ? others >= 3 : others <= 2;
+    // the Outcome sets the direction; the step comes from a card's own advice
+    var O = cs[4], rec = null, reflect = null;
+    var side = [cs[0], cs[1], cs[3]].filter(function (c) { return c.pole !== 'n'; });
+    var opp = side.filter(function (c) { return O.pole !== 'n' && c.pole !== O.pole; }).length, same = side.filter(function (c) { return c.pole === O.pole; }).length;
+    var conflict = O.pole !== 'n' && opp >= 2 && same === 0;
+    function vetted(c) { return !!STEP[c.idea] && !!VET[c.card.n + (c.rev ? 'r' : 'u')]; }
+    function usable(c) { return vetted(c) || c.adv.trim().split(/\s+/).length >= 2; }
+    if (!conflict) {
+      if (usable(O)) rec = O;
+      else {   // the Outcome gives a direction but no step: use a card that is linked to it, then any card that does not pull the other way
+        var linkedToO = links.filter(function (R) { return R.bi === 4; }).map(function (R) { return R.a; });
+        var order = linkedToO.concat([cs[3], cs[1], cs[0], cs[2]]);
+        order.some(function (c) { if (usable(c) && !(O.pole !== 'n' && c.pole !== 'n' && c.pole !== O.pole)) { rec = c; return true; } return false; });
       }
     }
-    var step = reflect ? reflect.t : pickC.t, sharp = null, gate = false;
-    if (!reflect) {
-      // the Outcome sets the direction; Crossroads, Hidden Hand or the bonus card (whichever carries a different idea) shapes how to take it
-      var oL = leans(pulls[4]), negMain = /^(do not|dont|stop|never|avoid|resist|hold off|pull back|walk away)/.test(nsent(pickC.t));
-      var holdMain = pickC.idea === 'slow' || pickC.idea === 'rest';
-      var cls = holdMain ? 'hold' : (negMain ? 'neg' : (SAYING.indexOf(pickC.idea) >= 0 ? 'say' : 'act'));
-      var gateFirst = pulls[4].rev && !negMain && ['start', 'plan', 'build'].indexOf(pickC.idea) >= 0;
-      var opts = [3, 2, 5].map(function (i, k) {
-        var c = pulls[i].card, id = ideaOf(pulls[i].rev ? c.revA : c.upA);
-        return { i: i, id: id, clause: cls === 'hold' ? TAILH[id] : cls === 'neg' ? TAILN[id] : cls === 'say' ? TAILS[id] : TAIL[id], tension: leans(pulls[i]) !== oL, k: k };
-      }).filter(function (o) { return o.clause && o.id !== pickC.idea && o.i !== pickC.src && (cls === 'hold' || cls === 'neg' || TAILOK[cls].indexOf(o.id) >= 0); });
-      opts.sort(function (x, y) { return (sharpUsed[x.id] ? 1 : 0) - (sharpUsed[y.id] ? 1 : 0) || (x.tension ? 0 : 1) - (y.tension ? 0 : 1) || x.k - y.k; });
-      var base = STEP[pickC.idea] ? STEP[pickC.idea](pulls[4].card) : pickC.t.replace(/[.!]+$/, ''), tail = '';
-      if (gateFirst) { tail = TAIL.decide; gate = true; }
-         // a reversed Outcome hesitates: take the step small, then decide
-      step = base + (tail ? (/^and /.test(tail) ? ', ' : ' ') + tail : '') + '.';
+    var step = null;
+    if (rec) {
+      var own = !vetted(rec), body = own ? rec.adv.replace(/[.!]+$/, '') : STEP[rec.idea](rec.card), pre = rec === O ? '' : 'Since ' + O.name + ' gives a direction but no step of its own, ';
+      var lead = !own ? (pre ? pre + rec.name : rec.name) + ' points toward ' + IDEAPH[rec.idea] + ', so the next step is this: ' : (pre ? pre + rec.name : rec.name) + (/^(do not|dont|never|stop|avoid|beware)\b/i.test(rec.adv.trim()) ? ' gives one clear caution: ' : ' offers one clear next step: ');
+      step = { text: lead + body + '.', body: body, src: rec.i, idea: rec.idea, own: own };
+    } else if (conflict) {
+      var opp1 = side.filter(function (c) { return c.pole !== O.pole; })[0];
+      reflect = 'your cards split here. ' + O.name + ' says "' + O.adv.replace(/[.!]+$/, '') + '", while ' + opp1.name + ' says "' + opp1.adv.replace(/[.!]+$/, '') + '". Which does this need more right now?';
+    } else {
+      reflect = 'which feels truer right now, that you need to ' + first + ', or that you need to ' + second + '?';
     }
-    LASTSTEP = reflect ? { id: reflect.id, t: nsent(reflect.t), idea: reflect.id, reflect: true } : { id: pickC.id, t: nsent(pickC.t), idea: pickC.idea, sharp: sharp ? sharp.id : (gate ? 'decide' : ''), sharpPos: sharp ? sharp.i : -1, mainPos: pickC.id.indexOf('s:') === 0 ? -1 : pickC.src, gate: gate };
-    wO = fresh(4, 0, LASTSTEP && !LASTSTEP.reflect ? LASTSTEP.idea : '');
-    var p3 = bagPick('rd-3', [
-      function () { return 'A possible direction is ' + O.m + '. ' + wO; },
-      function () { return 'Where this could head is ' + O.m + '. ' + wO; },
-      function () { return 'If you work with it, ' + O.m + ' points toward where this can go. ' + wO; },
-      function () { return 'One way this could unfold: ' + O.m + '. ' + wO; },
-      function () { return 'Looking ahead, ' + O.m + ' shows what this could become. ' + wO; },
-      function () { return 'The outcome card, ' + O.m + ', suggests a direction. ' + wO; }
+    return { cs: cs, links: links, X: X, first: first, second: second, agree: agree, step: step, reflect: reflect, conflict: conflict, g: g, used: {} };
+  }
+  function iPick(I, c, mark) {   // one plain sentence from a card, never one the reading already used
+    var pool = msgPool(c.card, c.rev), ok = pool.filter(function (t) { return !I.used[nsent(t)]; });
+    var t = bagPick('im' + c.card.n + (c.rev ? 'r' : 'u'), ok.length ? ok : pool);
+    if (mark) I.used[nsent(t)] = 1;
+    return t;
+  }
+  function writeSummary(I) {
+    var cs = I.cs, F = cs[0], M = cs[1], T = cs[3], O = cs[4], B = cs[5], g = I.g;
+    I.used = {};
+    function m(c) { return c.i === 5 ? 'your ' + g.bonusName + ' card ' + c.name : c.name; }
+    var wF = iPick(I, F, 1), wM = iPick(I, M, 1);
+    var link = function (idx) { return I.links.filter(function (R) { return idx(R); })[0]; };
+    var p1 = bagPick('rd-1', [
+      function () { return F.name + ' sets the ground. ' + wF + ' ' + M.name + ' is what is driving it. ' + wM; },
+      function () { return 'The base of this is ' + F.name + '. ' + wF + ' What keeps it moving is ' + M.name + '. ' + wM; },
+      function () { return 'Start with ' + F.name + ', the ground under all of it. ' + wF + ' Pushing it along is ' + M.name + '. ' + wM; },
+      function () { return F.name + ' is where this starts. ' + wF + ' From there, ' + M.name + ' keeps it going. ' + wM; }
     ])();
-    var twin = -1;
-    for (var j = 0; j < 5; j++) if (pulls[j].card.n === pulls[5].card.n) twin = j;
+    var rF = link(function (R) { return R.ai === 0 && R.bi === 1; });
+    if (rF) p1 += ' ' + relSentence(rF);
+    var wT = iPick(I, T, 1);
+    var p2 = bagPick('rd-2c', [
+      function () { return 'The choice in front of you: ' + I.first + ', or ' + I.second + '.'; },
+      function () { return 'You can ' + I.first + ', or you can ' + I.second + '.'; },
+      function () { return 'It comes down to two moves: ' + I.first + ', or ' + I.second + '.'; }
+    ])() + ' ' + I.cs[2].name + ' favors the first, ' + (I.agree ? 'and the cards around it agree.' : 'though the cards around it pull the other way.') + ' ' + bagPick('rd-2h', [
+      function () { return 'What you may be overlooking is ' + T.name + '. ' + wT; },
+      function () { return 'Out of sight, ' + T.name + ' is also at work. ' + wT; },
+      function () { return T.name + ' is working behind the scenes. ' + wT; }
+    ])();
+    var rC = link(function (R) { return R.bi <= 3 && !(R.ai === 0 && R.bi === 1); });
+    if (rC) p2 += ' ' + relSentence(rC);
+    var wO = iPick(I, O, 1);
+    var p3 = bagPick('rd-3', [
+      function () { return 'A possible direction is ' + O.name + '. ' + wO; },
+      function () { return 'Where this could head is ' + O.name + '. ' + wO; },
+      function () { return 'One way this could unfold: ' + O.name + '. ' + wO; },
+      function () { return 'Looking ahead, ' + O.name + ' shows what this could become. ' + wO; }
+    ])();
+    var rO = link(function (R) { return R.bi === 4; }); if (rO) p3 += ' ' + relSentence(rO);
+    var twin = -1; for (var j = 0; j < 5; j++) if (cs[j].card.n === B.card.n) twin = j;
     if (twin >= 0) {
-      var nm = pulls[5].card.name, extra = pulls[twin].rev !== pulls[5].rev ? ' It lands once upright and once reversed, so look at both sides of it.' : '';
-      p3 += ' ' + bagPick('rd-3t', [
-        function () { return nm + ' shows up twice, as your ' + POSITIONS[twin] + ' card and your ' + g.bonusName + ' card, so treat it as the loudest theme here.' + extra; },
-        function () { return 'The repeat matters: ' + nm + ' is both your ' + POSITIONS[twin] + ' card and your ' + g.bonusName + ' card, which puts extra weight on it.' + extra; }
-      ])();
+      var extra = cs[twin].rev !== B.rev ? ' It lands once upright and once reversed, so look at both sides of it.' : '';
+      p3 += ' ' + B.card.name + ' shows up twice, as your ' + POSITIONS[twin] + ' card and your ' + g.bonusName + ' card, so treat it as the loudest theme here.' + extra;
+    } else {
+      var rB = link(function (R) { return R.bi === 5; });
+      p3 += ' ' + (rB ? 'Your ' + g.bonusName + ' card, ' + B.name + ', ties in. ' + relSentence(rB) : 'Your ' + g.bonusName + ' card, ' + B.name + ', stands on its own, so treat it as a side note and not part of the main thread.');
     }
-    var lead;
-    if (reflect) lead = bagPick('rd-3r', ['Something to sit with: ', 'Worth thinking about: ', 'A thought to carry: ']);
-    else if (pickC.id.indexOf('s:') === 0) lead = bagPick('rd-3f', ['A practical way to work with all of this: ', 'One small move that fits this spread: ']);
-    else if (pickC.src === 4) lead = bagPick('rd-3o', ['So your next step is this: ', 'That points to one next step: ', 'Which makes this the next step: ']);
-    else lead = (pickC.src === 5 ? ref(5).s : ref(pickC.src).s) + ' gives the next step: ';
-    p3 += ' ' + lead + step;
-
+    p3 += ' ' + (I.step ? I.step.text : (I.conflict ? bagPick('rd-3c', ['Worth noticing: ', 'Something to sit with: ']) : bagPick('rd-3r', ['Worth asking yourself: ', 'Something to sit with: '])) + I.reflect);
     return '<h3 class="rd-h">Your reading</h3>' +
       '<p><span class="rd-l">What is happening</span>' + p1 + '</p>' +
       '<p><span class="rd-l">What needs attention</span>' + p2 + '</p>' +
       '<p><span class="rd-l">What might help</span>' + p3 + '</p>';
+  }
+  function writeDetails(I, attempt) {
+    var cs = I.cs, used = {}; Object.keys(I.used).forEach(function (k) { used[k] = 1; });
+    return cs.map(function (c) {
+      var pool = msgPool(c.card, c.rev), ok = pool.filter(function (t) { return !used[nsent(t)]; }), out = [];
+      var pl = bpick(POSLINE[Math.min(c.i, 5)]);
+      if (ok.length) { var a = bagPick('dm' + c.card.n + (c.rev ? 'r' : 'u'), ok); out.push(a); used[nsent(a)] = 1; var rest = ok.filter(function (t) { return t !== a && !similarText(a, t); }); if (rest.length && (attempt % 2 === 0)) { out.push(rest[0]); used[nsent(rest[0])] = 1; } }
+      else out.push(c.card.core.replace(/\s+$/, ''));
+      var line = pl + ' ' + out.join(' ');
+      I.links.forEach(function (R) { if (R.b === c) line += ' ' + relBack(R, c); });
+      if (I.step && I.step.src === c.i) line += ' ' + bagPick('why-m', ['Your next step comes from this card.', 'This is the card your next step is read from.']);
+      return line;
+    });
   }
 
   /* ---------- Lottery view ---------- */
@@ -1748,38 +1761,32 @@ button:focus-visible, input:focus-visible, summary:focus-visible { outline: 1px 
   var LAST = { pb: null, mm: null };
   var POSCUE = ['Foundation · The ground it stands on', 'Momentum · What is driving it', 'Crossroads · The choice in front of you', 'Hidden Hand · What you might be overlooking', 'Outcome · A possible direction'];
   var WAITE = {"1u":"Cleverness and tact get you further than force.","1r":"Restlessness and mental strain show up when you take on too much at once.","2r":"Strong feeling or ambition can cloud what you actually understand.","3u":"Productivity and fresh initiative come easily under this card.","4u":"Steadiness and sound judgment are what protect you here.","4r":"Delays and immaturity are the weak points.","5u":"A partnership or a good mentor is part of this picture.","6u":"Attraction and a hard choice made well are the heart of this card.","6r":"Plans fall through when a choice is made for the wrong reasons.","7u":"Help and guidance come with a win that needs some humility.","7r":"Arguments and unrest can drag the effort down.","8u":"Courage and generosity bring recognition.","8r":"Misused strength turns into pressure on others, and conflict follows.","10u":"Luck and rising standing travel together on this card.","11u":"Fairness and integrity are on your side.","11r":"Complications and bias can bend the outcome.","12r":"Looking only after your own interest costs you something.","13r":"Stagnation and lost hope are the risk of staying put.","14u":"It is also tied to thrift and spending carefully.","14r":"Conflicting interests pull in different directions.","15u":"Strong forces are at work, and some of it feels out of your hands.","16u":"A sudden, unexpected blow can show what was never solid.","16r":"The same trouble in a milder form can feel like being held down.","17u":"Hope and bright prospects are here, even after a loss.","17r":"Pride or feeling powerless can dim that hope.","18u":"Fear and darkness can distort what you think you see.","19u":"Material comfort and contentment are right here.","20u":"A change of circumstances brings a result and a fresh start.","20r":"Timidity holds things back until a decision gets made.","21u":"Success and reward come with a change of place or a new route.","21r":"Inertia and rigidity keep things where they are.","22r":"Distraction and indifference are the risks here.","23u":"This is a starting point, often tied to home, family or where something began.","23r":"A start that does not hold, or a joy with a cloud over it.","24u":"Good fortune and grandeur are possible, with some sorrow mixed in.","25u":"Trade, exploration and a helpful partner support the effort.","26u":"Rest, home and a finished job go together here.","27u":"Mock fights and fierce competition are both on the table.","28u":"Welcome news and hope fulfilled arrive together.","28r":"Fear of an approaching threat or a long delay clouds the news.","29r":"Embarrassment and anxiety come from not deciding.","30u":"Things are in motion, with swift progress toward a promising goal.","30r":"Jealousy and inner conflict slow things down.","31r":"Obstacles and hardship are the cost of pressing on.","33u":"A faithful messenger or loyal friend brings good news.","33r":"Rumors and bad news make the footing unsteady.","34u":"Moving, travelling or leaving is part of this card.","34r":"A split or a halt interrupts the move.","35u":"Warmth, loyalty and good sense bring prosperity.","36u":"Honesty and a conscientious nature mark this card.","37u":"Joy and nourishment come from a sincere home and heart.","37r":"Unsteadiness and upheaval touch the home or the heart.","38u":"Love, friendship and mutual sympathy bring two people together.","39u":"A matter finishes with cheer, comfort and healing.","39r":"A task gets hurried to a close, and pleasure can run ahead of sense.","40u":"Fatigue and boredom with ordinary pleasures color this card.","40r":"Fresh beginnings and new connections open up.","41u":"There is a loss, with something still left.","41r":"News, a return or old family ties come back into view.","42u":"Childhood memories and past happiness linger.","43u":"Daydreams and imagination run rich, though the gains may not last.","43r":"Strong desire and willpower turn daydreams into plans.","45u":"Contentment, comfort and a wish granted.","45r":"A flaw or mistake is easier to see once the wish has come true.","46u":"Peace in the heart, with fulfilled love and friendship.","46r":"False peace and indignation break the calm.","47u":"A helpful young person, news and study are all part of this card.","47r":"Cravings and clinging attachments lead to a little scheming.","48u":"An approach, an invitation or a proposal is on the way.","48r":"Cunning hides behind a nice offer.","49u":"Kindness, intuition and loyal service define this card.","49r":"Capable, but not fully trustworthy.","50u":"A fair, dependable authority is part of this picture.","50r":"Two-faced behavior and unfairness spoil the picture.","51u":"Triumph through force, with great power in love or in anger.","51r":"The same force can end badly.","53u":"Separation, absence and delay mark this card.","55u":"Loss and dishonor weigh on this card.","56u":"A journey or a route out is part of this card.","57u":"A plan made with hope and confidence, though it may fail.","58u":"Frustration and restricted power come with some bad news.","59u":"Despair and disappointment weigh heavily here.","60u":"Pain and tearfulness, though not necessarily a violent end.","60r":"A gain or a bit of authority arrives, though it may be temporary.","61u":"Watchfulness and careful scrutiny are the strengths of this card.","61r":"The unforeseen can catch you unprepared.","62u":"Skill and courage, with a risk of anger.","62r":"Recklessness and excess get ahead of ability.","63r":"Malice and trickery are the darker side.","64u":"Authority, law and a sharp mind are behind this card.","64r":"Cruelty and bad intent are the risk.","65u":"Contentment, prosperity and material comfort come with a good start.","65r":"There is a shadow side to wealth here.","66r":"Forced merriment and pretended enjoyment hide the strain.","67u":"Skilled craft earns honor and standing.","67r":"Mediocre work and pettiness hold things back.","69u":"Material hardship and money trouble are the theme.","70u":"Gifts and present prosperity are part of this picture.","70r":"Envy and desire cloud the gift.","71r":"Worry about money, especially lending it out.","72u":"Steady employment and real craft are on show.","72r":"Greed and scheming bend the talent.","73u":"Caution and sound judgment have paid off.","73r":"Dishonesty can sink a plan.","74u":"Family wealth and the household are what this card is about.","74r":"Chance, loss and gambling can scatter what was built.","75u":"Diligent study and good management are the point.","75r":"Waste and extravagance are the risk.","76u":"Dependability and integrity come with this card.","76r":"Sluggishness and carelessness set in.","77u":"Generosity, safety and freedom are what this card offers.","77r":"Suspicion and dread cloud the comfort.","78u":"Courage and practical intelligence carry the day.","78r":"Weakness and corruption are the risk."};
+  var THEMES = { pace: /patien|slow|steady|measur|rush|moderat|balanc|proport|calm|pace|hurr|gentl|wait|temper/, honest: /honest|truth|straight|candid|come clean|plain/, rest: /\brest|recover|heal|break\b|pause|refill/, fear: /fear|worry|anxi|afraid|doubt|scar|dread/, money: /money|spend|financ|saving|wealth|thrift|invest|afford/, love: /\blove|heart|romanc|affection|tender/, effort: /effort|\bwork\b|labor|craft|diligen|grind|practice/ };
+  function themeShare(a, b) { return Object.keys(THEMES).some(function (k) { return THEMES[k].test(String(a).toLowerCase()) && THEMES[k].test(String(b).toLowerCase()); }); }
   function waiteLine(card, rev, shown) {
     var t = WAITE[card.n + (rev ? 'r' : 'u')]; if (!t) return '';
     function stems(x) { var o = {}; (x.toLowerCase().match(/[a-z]{5,}/g) || []).forEach(function (w) { o[w.slice(0, 5)] = 1; }); return o; }
     var a = stems(t), b = stems(String(shown || '').replace(/<[^>]+>/g, ' ')), same = 0; Object.keys(a).forEach(function (k) { if (b[k]) same++; });
+    if (same >= 1 && themeShare(t, shown)) return '';
     if (same >= 2) return '';
     return t ? '<span class="trad">Traditional reading: ' + t + '</span>' : ''; }
   function composeLotto(g, res) {
     var pack = pickFresh('lotto', function () {
-      var L, S, k = 0, stuck = false;
-      do {
-        L = res.map(function (p, i) { return lineFor(p.card, p.rev, i); });
-        CUR = L;
-        S = overall(g, res);
-        var seenIdeas = {}; if (LASTSTEP && LASTSTEP.idea.indexOf('x:') !== 0) seenIdeas[LASTSTEP.idea] = 1;
-        sentencesOf(S).forEach(function (x) { if (isImper(x)) { var id = ideaOf(x); if (id.indexOf('x:') !== 0) seenIdeas[id] = 1; } });
-        L = dedupeIdeas(L, seenIdeas); stuck = !!seenIdeas.__stuck;
-        if (LASTSTEP && !LASTSTEP.reflect) {
-          var mp = LASTSTEP.mainPos, sp = LASTSTEP.sharpPos;
-          if (mp >= 0) L[mp] += ' ' + (LASTSTEP.gate ? bagPick('why-g', ['Reversed, it is hesitating, so the step stays small until you decide.', 'Reversed, it holds back, which is why the step is a small one.']) : bagPick('why-m', ['This is where your next step comes from.', 'Your next step follows from this card.', 'This is the card your next step is read from.']));
-          if (sp >= 0) L[sp] += ' ' + bagPick('why-s', ['This is what shapes how you take the step.', 'This is why the step comes with a condition.', 'It sets the terms for the step.']);
-        }
-      } while ((dupWithin(S, L) || stuck) && k++ < 10);
+      var I = interpret(g, res), S = writeSummary(I), L, k = 0;
+      do { L = writeDetails(I, k); } while (dupWithin(S, L) && ++k < 12);
       if (dupWithin(S, L)) {   // last resort: a detail sentence that the summary already said is dropped from the detail
         var ssn = sentencesOf(S.replace(/<h3[^>]*>.*?<\/h3>/, '')).map(nsent);
         L = L.map(function (l, li) {
-          var keep = sentencesOf(l).filter(function (x) { var k = nsent(x); return !ssn.some(function (q) { return hasPhrase(q, k) || hasPhrase(k, q); }); });
+          var keep = sentencesOf(l).filter(function (x) { var q = nsent(x); return !ssn.some(function (z) { return hasPhrase(z, q) || hasPhrase(q, z); }); });
           return keep.length ? keep.join(' ') : reflectionsFor(res[li].card, res[li].rev)[0];
         });
       }
-      return { text: S, lines: L, step: LASTSTEP };
+      var st = I.step ? { id: 'a' + I.cs[I.step.src].card.n + (I.cs[I.step.src].rev ? 'r' : 'u'), t: nsent(I.step.body), idea: I.step.idea, sharp: '', sharpPos: -1, mainPos: I.step.src, gate: false }
+                      : { id: 'r:' + res[2].card.n, t: nsent(I.reflect), idea: 'r:q' + res[2].card.n, reflect: true, mainPos: -1, sharpPos: -1, sharp: '' };
+      LASTSTEP = st;
+      return { text: S, lines: L, step: st, interp: I };
     });
-    return { lines: pack.lines, summary: pack.text, step: pack.step };
+    return { lines: pack.lines, summary: pack.text, step: pack.step, interp: pack.interp };
   }
   function renderLottoOut(g, res, fade, sample, comp) {
     comp = comp || composeLotto(g, res);
@@ -1934,6 +1941,8 @@ button:focus-visible, input:focus-visible, summary:focus-visible { outline: 1px 
     fulls.forEach(function (t) { reasons.push(firstSent(t)); });
     plainSents(card, rev).forEach(function (t) { if (t !== card.core.replace(/\s+$/, '')) reasons.push(t); });
     reasons = reasons.filter(function (m, k) { return m && !IMPER.test(nsent(m)) && m.indexOf(', or ') < 0 && m.indexOf(' or you ') < 0 && reasons.indexOf(m) === k; });
+    // a card whose own readings are about patience cannot honestly answer "should I wait?" with a no
+    if (kind === 'wait' && verdict === 'no' && reasons.length && reasons.filter(function (r) { return THEMES.pace.test(r.toLowerCase()); }).length / reasons.length >= 0.5) { verdict = 'neutral'; shownDelay = false; }
     var base = cond && CONDACT[card.n] ? CONDACT[card.n] : (rev ? card.revA : card.upA), bid = ideaOf(base);
     function make(reason) {
       var lens = verdict === 'neutral' ? '' : (kind === 'wait' ? LENSW[cat][verdict] : (cat === 'general' ? '' : LENS[cat][state])), action, id;
@@ -1947,6 +1956,7 @@ button:focus-visible, input:focus-visible, summary:focus-visible { outline: 1px 
         id = cat + ':' + (CATACT[cat][bid] && !fwdBlock ? bid : 'f' + vstate);
         if (restates(reason, action)) action = '';
       }
+      if (action && themeShare(reason + ' ' + lens, action) && (!cond || !restatesLoose(cond, action))) action = '';
       if (action && ynActionUsed(id)) action = '';   // the same instruction is not offered twice in a day
       var k = reason + (lens ? ' ' + lens : '');
       return { verdict: verdict, kind: kind, yes: verdict === 'yes', neutral: verdict === 'neutral', cardYes: yes, delay: shownDelay, cond: shownCond, cat: cat, reason: reason, lens: lens, action: action, key: k, text: k + (action ? ' ' + action : ''), idea: action ? id : '' };
@@ -2038,7 +2048,7 @@ button:focus-visible, input:focus-visible, summary:focus-visible { outline: 1px 
   });
   $('question').addEventListener('keydown', function (e) { if (e.key === 'Enter') pullYN(); });
 
-  if (/[?&]test=1/.test(location.search)) window.__pd = { DECK: DECK, GAMES: GAMES, leans: leans, composeLotto: composeLotto, renderLottoOut: renderLottoOut, recordRead: recordRead, recordAct: recordAct, ideaOf: ideaOf, isImper: isImper, sentencesOf: sentencesOf, ynBuild: ynBuild, dupWithin: dupWithin, ynKind: ynKind, HIST: HIST, drawLotto: drawLotto, drawTicket: drawTicket, ticketKey: ticketKey, ticketSeen: ticketSeen, recordTicket: recordTicket, todayKey: todayKey, STORE: function () { return STORE; }, setDay: function (d) { TEST_DAY = d; }, FORCE: FORCE, plainSents: plainSents, forceYN: function (n, rev) { FORCEYN = n ? { card: DECK[n - 1], rev: !!rev } : null; } };
+  if (/[?&]test=1/.test(location.search)) window.__pd = { interpret: interpret, DOM: DOM, STEP: STEP, DECK: DECK, GAMES: GAMES, leans: leans, composeLotto: composeLotto, renderLottoOut: renderLottoOut, recordRead: recordRead, recordAct: recordAct, ideaOf: ideaOf, isImper: isImper, sentencesOf: sentencesOf, ynBuild: ynBuild, dupWithin: dupWithin, ynKind: ynKind, HIST: HIST, drawLotto: drawLotto, drawTicket: drawTicket, ticketKey: ticketKey, ticketSeen: ticketSeen, recordTicket: recordTicket, todayKey: todayKey, STORE: function () { return STORE; }, setDay: function (d) { TEST_DAY = d; }, FORCE: FORCE, plainSents: plainSents, forceYN: function (n, rev) { FORCEYN = n ? { card: DECK[n - 1], rev: !!rev } : null; } };
   showLotto(true);
   showYN(true);
 })();
