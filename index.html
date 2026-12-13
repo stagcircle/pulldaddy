@@ -1797,6 +1797,27 @@ button:focus-visible, input:focus-visible, summary:focus-visible { outline: 1px 
     });
     return { lines: pack.lines, summary: pack.text, step: pack.step, interp: pack.interp };
   }
+  // Asks /api/reading (Gemini) to write the final reading. If anything goes wrong or it takes
+  // longer than 16 seconds, the reading already on the page stays exactly as it is.
+  function askGemini(g, res, comp, box) {
+    function show(text) {
+      box.innerHTML = '';
+      text.split(/\n\s*\n/).forEach(function (para) { var p = document.createElement('p'); p.textContent = para.trim(); box.appendChild(p); });
+    }
+    if (comp.ai) return show(comp.ai);
+    if (comp.asked) return;
+    comp.asked = true;
+    var ctrl = new AbortController(), timer = setTimeout(function () { ctrl.abort(); }, 16000);
+    fetch('/api/reading', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, signal: ctrl.signal,
+      body: JSON.stringify({ game: g.name, cards: res.map(function (p, i) {
+        return { position: i < 5 ? POSCUE[i] : g.bonusName + ' · A lens on the rest', name: p.card.name, reversed: !!p.rev, meaning: (p.rev ? p.card.revM : p.card.upM).join(' ') };
+      }) })
+    }).then(function (r) { return r.ok ? r.json() : null; }).then(function (d) {
+      if (d && d.text) { comp.ai = d.text; show(d.text); }
+    }).catch(function () {}).then(function () { clearTimeout(timer); });
+  }
+
   function renderLottoOut(g, res, fade, sample, comp) {
     comp = comp || composeLotto(g, res);
     var whites = res.slice(0, 5).map(function (p) { return p.card.n; }).sort(function (a, b) { return a - b; });
@@ -1816,6 +1837,7 @@ button:focus-visible, input:focus-visible, summary:focus-visible { outline: 1px 
       '<button class="copy" id="copyBtn" type="button">' + (sample ? 'Copy sample numbers' : 'Copy numbers') + '</button>' +
       '<div class="overall">' + comp.summary + '</div>' +
       '<ol class="reading">' + items + '</ol></div>';
+    if (!sample) askGemini(g, res, comp, lottoOut.querySelector('.overall'));
     $('copyBtn').addEventListener('click', function () {
       var btn = this;
       function selectText() {
