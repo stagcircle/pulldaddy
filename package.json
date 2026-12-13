@@ -1,0 +1,8 @@
+{
+  "name": "pulldaddy",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@google/genai": "^3.9.0"
+  }
+}
