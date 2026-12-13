@@ -135,6 +135,7 @@ button:focus-visible, input:focus-visible, summary:focus-visible { outline: 1px 
 .rd-l { display: block; margin-bottom: 4px; font-family: var(--sans); font-weight: 300; font-size: 10px; letter-spacing: .24em; text-transform: uppercase; color: var(--dim); }
 .answer .lean { margin-top: -4px; font-family: var(--sans); font-weight: 300; font-size: 12px; letter-spacing: .22em; text-transform: uppercase; color: var(--dim); text-wrap: balance; }
 .answer .act { color: var(--fg); }
+.answer .addr { margin: 0; color: var(--fg); max-width: 100%; overflow-wrap: anywhere; }
 .yn-hint { margin: 0; font-family: var(--sans); font-weight: 200; font-size: 11px; letter-spacing: .06em; color: var(--dim); }
 .status { margin: 0; text-align: center; color: var(--dim); font-family: var(--sans); font-weight: 200; font-size: 11px; letter-spacing: .22em; text-transform: uppercase; }
 .tab:disabled, .game:disabled { opacity: .45; cursor: default; }
@@ -1677,6 +1678,22 @@ button:focus-visible, input:focus-visible, summary:focus-visible { outline: 1px 
     if (mark) I.used[nsent(t)] = 1;
     return t;
   }
+  // The bonus card does not add a second point. It says how firmly, or with what caution, the one takeaway applies.
+  function bonusQualifier(I, taken) {
+    var B = I.cs[5], g = I.g, srcPole, adv = (B.adv || '').replace(/\s+$/, ''), has = adv.split(/\s+/).length >= 2 && !(taken && nsent(taken).indexOf(nsent(adv)) >= 0) && msgPool(B.card, B.rev).every(function (t) { return nsent(t) !== nsent(adv); });
+    var who = 'Your ' + g.bonusName + ' card, ' + B.name + ',';
+    function dirOf(p) { return p === 'go' ? 'going ahead' : p === 'hold' ? 'holding off' : ''; }
+    if (I.step) {
+      if (I.step.src === 5) return '';
+      srcPole = I.cs[I.step.src].pole;
+      if (B.pole !== 'go' && B.pole !== 'hold') return IDEAPH[B.idea] ? who + ' adds a condition: keep ' + IDEAPH[B.idea] + ' in view while you do it.' + (has ? ' Its own advice: \u201c' + adv + '\u201d' : '') : '';
+      if (srcPole === B.pole) return who + ' leans toward ' + dirOf(B.pole) + ' too, so it backs the step.' + (has ? ' Its own advice: \u201c' + adv + '\u201d' : '');
+      if (srcPole === 'go' || srcPole === 'hold') return who + ' leans toward ' + dirOf(B.pole) + ', the other way from the step, so it adds a condition.' + (has ? ' Its own advice: \u201c' + adv + '\u201d' : '');
+      return who + ' leans toward ' + dirOf(B.pole) + (B.pole === 'hold' ? ', so do the step with care and do not rush it.' : ', so do the step with confidence.') + (has ? ' Its own advice: \u201c' + adv + '\u201d' : '');
+    }
+    if (B.pole === 'go' || B.pole === 'hold') return who + ' leans toward ' + dirOf(B.pole) + ', so give that side a little more weight.';
+    return '';
+  }
   function writeSummary(I) {
     var cs = I.cs, F = cs[0], M = cs[1], T = cs[3], O = cs[4], B = cs[5], g = I.g;
     I.used = {};
@@ -1723,6 +1740,8 @@ button:focus-visible, input:focus-visible, summary:focus-visible { outline: 1px 
       if (rB) p3 += ' Your ' + g.bonusName + ' card, ' + B.name + ', ties in. ' + relSentence(rB);
     }
     p3 += ' ' + (I.step ? I.step.text : (I.conflict ? bagPick('rd-3c', ['Worth noticing: ', 'Something to sit with: ']) : bagPick('rd-3r', ['Worth asking yourself: ', 'Something to sit with: '])) + I.reflect);
+    var qual = bonusQualifier(I, p3); I.qual = qual;
+    if (qual) p3 += ' ' + qual;
     return '<h3 class="rd-h">Your reading</h3>' +
       '<p><span class="rd-l">What is happening</span>' + p1 + '</p>' +
       '<p><span class="rd-l">What needs attention</span>' + p2 + '</p>' +
@@ -1737,6 +1756,7 @@ button:focus-visible, input:focus-visible, summary:focus-visible { outline: 1px 
       else out.push(c.card.core.replace(/\s+$/, ''));
       var line = pl + ' ' + out.join(' ');
       I.links.forEach(function (R) { if (R.b === c) line += ' ' + relBack(R, c); });
+      if (c.i === 5 && I.qual) line += ' It qualifies your takeaway.';
       if (I.step && I.step.src === c.i) line += ' ' + bagPick('why-m', ['Your next step comes from this card.', 'This is the card your next step is read from.']);
       return line;
     });
@@ -1797,25 +1817,37 @@ button:focus-visible, input:focus-visible, summary:focus-visible { outline: 1px 
     });
     return { lines: pack.lines, summary: pack.text, step: pack.step, interp: pack.interp };
   }
-  // Asks /api/reading (Gemini) to write the final reading. If anything goes wrong or it takes
-  // longer than 16 seconds, the reading already on the page stays exactly as it is.
+  // Asks /api/reading (Gemini) to write the final text. If anything goes wrong or it takes longer
+  // than 16 seconds, the reading already on the page stays exactly as it is. Either way the page
+  // records who wrote the final text: data-source is "gemini" or "fallback", data-reason says why.
+  function callReading(payload, box, onText) {
+    box.setAttribute('data-source', 'pending');
+    var ctrl = new AbortController(), timer = setTimeout(function () { ctrl.abort(); }, 16000);
+    function fallback(reason) { box.setAttribute('data-source', 'fallback'); box.setAttribute('data-reason', reason); }
+    fetch('/api/reading', { method: 'POST', headers: { 'Content-Type': 'application/json' }, signal: ctrl.signal, body: JSON.stringify(payload) })
+      .then(function (r) { return r.json().catch(function () { return {}; }).then(function (d) { return { ok: r.ok, status: r.status, d: d }; }); })
+      .then(function (x) {
+        if (x.ok && x.d.text) { box.setAttribute('data-source', 'gemini'); box.setAttribute('data-model', x.d.model || ''); box.removeAttribute('data-reason'); onText(x.d.text); }
+        else fallback(x.d.reason || 'http ' + x.status);
+      }).catch(function (e) { fallback(e && e.name === 'AbortError' ? 'page timeout' : 'network'); })
+      .then(function () { clearTimeout(timer); });
+  }
+  function showParas(box, text) {
+    box.innerHTML = '';
+    text.split(/\n\s*\n/).forEach(function (para) { var p = document.createElement('p'); p.textContent = para.trim(); box.appendChild(p); });
+  }
   function askGemini(g, res, comp, box) {
-    function show(text) {
-      box.innerHTML = '';
-      text.split(/\n\s*\n/).forEach(function (para) { var p = document.createElement('p'); p.textContent = para.trim(); box.appendChild(p); });
-    }
-    if (comp.ai) return show(comp.ai);
+    if (comp.ai) { box.setAttribute('data-source', 'gemini'); return showParas(box, comp.ai); }
     if (comp.asked) return;
     comp.asked = true;
-    var ctrl = new AbortController(), timer = setTimeout(function () { ctrl.abort(); }, 16000);
-    fetch('/api/reading', {
-      method: 'POST', headers: { 'Content-Type': 'application/json' }, signal: ctrl.signal,
-      body: JSON.stringify({ game: g.name, cards: res.map(function (p, i) {
-        return { position: i < 5 ? POSCUE[i] : g.bonusName + ' · A lens on the rest', name: p.card.name, reversed: !!p.rev, meaning: (p.rev ? p.card.revM : p.card.upM).join(' ') };
-      }) })
-    }).then(function (r) { return r.ok ? r.json() : null; }).then(function (d) {
-      if (d && d.text) { comp.ai = d.text; show(d.text); }
-    }).catch(function () {}).then(function () { clearTimeout(timer); });
+    callReading({ mode: 'lottery', game: g.name, cards: res.map(function (p, i) {
+      return { position: i < 5 ? POSCUE[i] : g.bonusName + ' \u00b7 A lens on the rest', name: p.card.name, reversed: !!p.rev, meaning: (p.rev ? p.card.revM : p.card.upM).join(' ') };
+    }) }, box, function (text) { comp.ai = text; showParas(box, text); });
+  }
+  function askGeminiYN(card, rev, question, built) {
+    var box = $('ynBody'); if (!box || built.exhausted) return;
+    callReading({ mode: 'yesno', question: question, verdict: built.neutral ? 'unsure' : built.yes ? 'yes' : (built.delay ? 'not yet' : 'no'),
+      card: { name: card.name, reversed: !!rev, meaning: (rev ? card.revM : card.upM).join(' ') } }, box, function (text) { showParas(box, text); });
   }
 
   function renderLottoOut(g, res, fade, sample, comp) {
@@ -2005,6 +2037,22 @@ button:focus-visible, input:focus-visible, summary:focus-visible { outline: 1px 
     }
     return pick(fresh);
   }
+  // Splits a question into the decision and any condition the asker named, using only their own words.
+  function parseQ(q) {
+    q = String(q || '').replace(/\s+/g, ' ').replace(/[?.!\s]+$/, '').trim();
+    if (!q) return null;
+    var m = q.match(/\s+(even though|even if|although|though|but|if|unless|while|without|before|after|until|since|given that|given|when|because|knowing|only)\s+/i), dec = q, con = '';
+    if (m) { dec = q.slice(0, m.index); con = q.slice(m.index + 1); }
+    dec = dec.replace(/^(?:(?:should|shall|can|could|would|do|does|did|am|is|are|will)\s+(?:i|we)\s+|(?:is it|would it be|will it be)\s+(?:a good idea|smart|wise|okay|ok|time|right)\s+(?:to|for me to)\s+)/i, '').trim();
+    return { decision: dec || q, constraint: con };
+  }
+  function addressLine(built, question) {
+    var P = parseQ(question); if (!P) return '';
+    var lean = built.neutral ? 'the card does not push either way' : built.yes ? 'the card leans yes' : (built.delay ? 'the card says not yet' : 'the card leans no');
+    var t = 'On \u201c' + P.decision + '\u201d, ' + lean + '.';
+    if (P.constraint) t += ' About \u201c' + P.constraint + '\u201d, the card cannot see those details, so weigh that part yourself before you commit.';
+    return t;
+  }
   function renderYN(card, rev, question, fade, built) {
     built = built || ynBuild(card, rev, question);
     var yes = built.yes, sub = yes ? built.cond : (built.delay ? 'for now' : '');
@@ -2013,13 +2061,16 @@ button:focus-visible, input:focus-visible, summary:focus-visible { outline: 1px 
       '<div class="' + (fade ? 'fade ' : '') + 'answer">' + head +
       (sub && !built.neutral ? '<div class="lean">' + sub + '</div>' : '') +
       '<div class="cn">' + card.name + (rev ? ', reversed' : '') + '</div>' +
-      '<p class="q" id="qEcho" hidden></p>' +
-      (built.exhausted ? '<p>' + built.closer + '</p>' : '<p>' + built.reason + (built.lens ? ' ' + built.lens : '') + waiteLine(card, rev, built.reason + ' ' + built.lens) + '</p>' + (built.action ? '<p class="act">' + built.action + '</p>' : '')) + '</div>';
+      '<p class="q" id="qEcho" hidden></p><p class="addr" id="ynAddr" hidden></p><div id="ynBody">' +
+      (built.exhausted ? '<p>' + built.closer + '</p>' : '<p>' + built.reason + (built.lens ? ' ' + built.lens : '') + waiteLine(card, rev, built.reason + ' ' + built.lens) + '</p>' + (built.action ? '<p class="act">' + built.action + '</p>' : '')) + '</div></div>';
     if (question) {
       var q = $('qEcho');
-      q.textContent = 'On your mind: “' + question + '”';
+      q.textContent = 'On your mind: \u201c' + question + '\u201d';
       q.hidden = false;
+      var addr = addressLine(built, question), a = $('ynAddr');
+      if (addr) { a.textContent = addr; a.hidden = false; }
     }
+    return built;
   }
   function showYN(sample) {
     var card = pick(DECK), rev = randInt(2) === 1;
@@ -2039,6 +2090,7 @@ button:focus-visible, input:focus-visible, summary:focus-visible { outline: 1px 
       var built = ynBuild(card, rev, question);
       if (!built.exhausted) recordRead('yn', built.key, built.idea);
       renderYN(card, rev, question, true, built);
+      askGeminiYN(card, rev, question, built);
       setBusy(false);
     });
   }
