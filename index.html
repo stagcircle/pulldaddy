@@ -2037,21 +2037,17 @@ button:focus-visible, input:focus-visible, summary:focus-visible { outline: 1px 
     }
     return pick(fresh);
   }
-  // Splits a question into the decision and any condition the asker named, using only their own words.
+  // The whole question is one decision, conditions included. It is quoted as asked, never split into parts.
   function parseQ(q) {
     q = String(q || '').replace(/\s+/g, ' ').replace(/[?.!\s]+$/, '').trim();
     if (!q) return null;
-    var m = q.match(/\s+(even though|even if|although|though|but|if|unless|while|without|before|after|until|since|given that|given|when|because|knowing|only)\s+/i), dec = q, con = '';
-    if (m) { dec = q.slice(0, m.index); con = q.slice(m.index + 1); }
-    dec = dec.replace(/^(?:(?:should|shall|can|could|would|do|does|did|am|is|are|will)\s+(?:i|we)\s+|(?:is it|would it be|will it be)\s+(?:a good idea|smart|wise|okay|ok|time|right)\s+(?:to|for me to)\s+)/i, '').trim();
-    return { decision: dec || q, constraint: con };
+    var dec = q.replace(/^(?:(?:should|shall|can|could|would|do|does|did|am|is|are|will)\s+(?:i|we)\s+|(?:is it|would it be|will it be)\s+(?:a good idea|smart|wise|okay|ok|time|right)\s+(?:to|for me to)\s+)/i, '').trim();
+    return { decision: dec || q };
   }
   function addressLine(built, question) {
     var P = parseQ(question); if (!P) return '';
     var lean = built.neutral ? 'the card does not push either way' : built.yes ? 'the card leans yes' : (built.delay ? 'the card says not yet' : 'the card leans no');
-    var t = 'On \u201c' + P.decision + '\u201d, ' + lean + '.';
-    if (P.constraint) t += ' About \u201c' + P.constraint + '\u201d, the card cannot see those details, so weigh that part yourself before you commit.';
-    return t;
+    return 'On \u201c' + P.decision + '\u201d, ' + lean + '.';
   }
   function renderYN(card, rev, question, fade, built) {
     built = built || ynBuild(card, rev, question);
